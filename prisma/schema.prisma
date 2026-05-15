@@ -1,0 +1,26 @@
+// AgentClinic — Prisma schema.
+// Source of truth for the data model.
+// See specs/2026-05-15-foundation/requirements.md for the rationale
+// behind the (deliberately minimal) Phase 0 model.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  agent
+  staff
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  role      Role
+  createdAt DateTime @default(now())
+}
