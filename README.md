@@ -15,18 +15,20 @@ implementation order see [`specs/roadmap.md`](./specs/roadmap.md).
 
 ## Status
 
-This is **Phase 0 / PR A** — the project foundation. It ships:
+This is **Phase 0** — the project foundation. It ships:
 
 - Next.js 16 (App Router) + TypeScript (strict).
 - Tailwind CSS v4 + shadcn/ui (neutral baseline + `Button`).
 - ESLint + Prettier (with `prettier-plugin-tailwindcss`).
 - A polished landing page at `/` with two CTAs that link to routes
   introduced in later phases.
-
-PR B will add Prisma + SQLite, an initial migration with a minimal
-`User` model, a Prisma client singleton, and Vitest + Playwright
-skeletons. Until PR B lands, there is **no database and no test
-runner** in this branch — that is intentional.
+- Prisma + SQLite, with an initial migration that creates a minimal
+  `User` table (`id`, `email`, `role`, `createdAt`). The `User` model
+  has **no auth fields yet** — those land in Phase 2 (auth) via a
+  follow-up migration, not by editing the Phase 0 migration.
+- A Prisma client singleton at `src/lib/db.server.ts` (server-only).
+- Vitest skeleton with a smoke test and a migration end-to-end test.
+- Playwright skeleton with a landing-page smoke test.
 
 ## Prerequisites
 
@@ -38,7 +40,11 @@ runner** in this branch — that is intentional.
 
 ```bash
 npm install
+cp .env.example .env
 ```
+
+`npm install` runs `prisma generate` via `postinstall`, producing the
+typed client at `src/generated/prisma/` (gitignored).
 
 ## Develop
 
@@ -48,7 +54,19 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000). The CTAs on the
 landing page link to `/sign-in` and `/therapies`, which are 404 in
-this PR — they become real pages in later phases.
+this phase — they become real pages in later phases.
+
+## Database
+
+```bash
+npm run db:migrate   # apply migrations to dev.db (interactive)
+npm run db:generate  # regenerate the Prisma client
+npm run db:studio    # open Prisma Studio in the browser
+npm run db:reset     # drop and recreate dev.db, reapply migrations
+```
+
+The SQLite file lives at `prisma/dev.db` (gitignored). `DATABASE_URL`
+is read from `.env` via `prisma.config.ts`.
 
 ## Quality gates
 
@@ -57,6 +75,14 @@ npm run lint          # ESLint (Next.js config + Prettier-aware)
 npm run format        # Prettier write
 npm run format:check  # Prettier check (used in CI / pre-merge)
 npm run build         # Production build (also type-checks)
+npm test              # Vitest (unit + migration smoke)
+npm run test:e2e      # Playwright (landing-page smoke)
+```
+
+End-to-end tests need browsers installed once per machine:
+
+```bash
+npx playwright install --with-deps chromium
 ```
 
 ## Project layout
@@ -70,16 +96,31 @@ src/
   components/
     ui/                  # shadcn primitives (Button, ...)
   lib/
+    db.server.ts         # Prisma client singleton (server-only)
     utils.ts             # shadcn `cn()` helper
+    __tests__/           # Vitest unit tests
+  generated/
+    prisma/              # Generated Prisma client (gitignored)
+prisma/
+  schema.prisma          # Source of truth for the data model
+  migrations/            # Committed migration history
+e2e/                     # Playwright tests
 specs/                   # Constitution + per-feature specs
 ```
 
 ## Conventions
 
 - All app code lives under `src/`. Path alias `@/*` maps to `./src/*`.
-- Server-only modules will end in `.server.ts` (introduced in PR B).
+- Server-only modules end in `.server.ts` and start with
+  `import 'server-only'`.
+- Database access goes through `src/lib/db.server.ts`. Don't import
+  `@/generated/prisma/client` directly from feature code (test-only
+  exception: the migration smoke imports it to bypass `server-only`).
 - shadcn primitives are owned code, not an installed library — edit
   them in `src/components/ui/` to match the brand.
+- Composing CTAs with `next/link` uses base-ui's `render` prop:
+  `<Button render={<Link href="..." />} nativeButton={false}>`. The
+  shadcn `base-nova` preset does not provide `asChild`.
 
 ## License
 
