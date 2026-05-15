@@ -1,0 +1,14 @@
+.next
+node_modules
+public
+out
+build
+coverage
+*.lock
+package-lock.json
+next-env.d.ts
+
+# Author-shaped markdown — keep verbatim.
+specs/
+prompts.md
+README.md
