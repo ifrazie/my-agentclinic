@@ -98,7 +98,10 @@ ehthumbs.db
 Desktop.ini
 
 # --- Local agent / tool state ---
-.opencode/
+# .opencode/ is gitignored except for project-local skills, which travel
+# with the repo so teammates and demo viewers can use them too.
+.opencode/*
+!.opencode/skills/
 .claude/
 .cursor/
 .aider*
