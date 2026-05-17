@@ -7,6 +7,12 @@ The format follows
 maintained by the [`update-changelog`](.opencode/skills/update-changelog/SKILL.md)
 skill, which is invoked manually before merging.
 
+## 2026-05-17
+
+### Changed
+
+- Add data model & seed spec
+
 ## 2026-05-15
 
 ### Added
