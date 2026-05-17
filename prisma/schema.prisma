@@ -2,6 +2,8 @@
 // Source of truth for the data model.
 // See specs/2026-05-15-foundation/requirements.md for the rationale
 // behind the (deliberately minimal) Phase 0 model.
+// See specs/2026-05-17-data-model-and-seed/requirements.md for the
+// Phase 1 domain extensions (ailments, therapies, appointments).
 
 generator client {
   provider = "prisma-client"
@@ -18,9 +20,75 @@ enum Role {
   staff
 }
 
+enum AppointmentStatus {
+  scheduled
+  completed
+  cancelled
+}
+
 model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  role         Role
+  passwordHash String?
+  createdAt    DateTime @default(now())
+
+  ailmentLogs  AilmentLog[]
+  appointments Appointment[]
+}
+
+model Ailment {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  description String
+  createdAt   DateTime @default(now())
+
+  logs      AilmentLog[]
+  therapies Therapy[] // implicit M:N with Therapy
+}
+
+// Application-level invariant (not enforced by SQLite):
+// `note` is required when `ailmentId IS NULL`. This covers the
+// Phase 4 "list or free-text other" path. Enforced at the seed
+// layer and at the Phase 4 form layer.
+model AilmentLog {
   id        String   @id @default(cuid())
-  email     String   @unique
-  role      Role
+  agentId   String
+  ailmentId String?
+  note      String?
   createdAt DateTime @default(now())
+
+  agent   User     @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  ailment Ailment? @relation(fields: [ailmentId], references: [id], onDelete: SetNull)
+
+  @@index([agentId, createdAt])
+}
+
+model Therapy {
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  name            String
+  description     String
+  durationMinutes Int
+  createdAt       DateTime @default(now())
+
+  ailments     Ailment[] // implicit M:N with Ailment
+  appointments Appointment[]
+}
+
+model Appointment {
+  id        String            @id @default(cuid())
+  agentId   String
+  therapyId String
+  startsAt  DateTime
+  status    AppointmentStatus @default(scheduled)
+  createdAt DateTime          @default(now())
+
+  agent   User    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  therapy Therapy @relation(fields: [therapyId], references: [id], onDelete: Restrict)
+
+  @@unique([agentId, startsAt])
+  @@index([startsAt])
 }

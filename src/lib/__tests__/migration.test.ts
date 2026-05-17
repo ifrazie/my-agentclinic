@@ -25,10 +25,12 @@ afterAll(async () => {
 
 it('creates and reads a User row through the migrated schema', async () => {
   const created = await db.user.create({
-    data: { email: TEST_EMAIL, role: 'agent' },
+    data: { email: TEST_EMAIL, name: 'Migration Smoke', role: 'agent' },
   })
   expect(created.id).toMatch(/^c[a-z0-9]+$/) // cuid()
   expect(created.role).toBe('agent')
+  expect(created.name).toBe('Migration Smoke')
+  expect(created.passwordHash).toBeNull()
 
   const found = await db.user.findUnique({ where: { email: TEST_EMAIL } })
   expect(found?.id).toBe(created.id)
